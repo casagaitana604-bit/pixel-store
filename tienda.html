@@ -190,7 +190,7 @@
         }
 
         .item-name {
-            font-size: 1.1rem;
+            font-size: 1.05rem;
             font-weight: 700;
             margin: 8px 0;
             color: var(--parchment);
@@ -274,6 +274,85 @@
             letter-spacing: 1.5px;
         }
 
+        /* MODAL DE COMPRA EN LA PÁGINA */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-box {
+            background: #16120f;
+            border: 2px solid var(--gold);
+            border-radius: 4px;
+            max-width: 460px;
+            width: 100%;
+            padding: 26px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.95);
+        }
+        .modal-box h3 {
+            margin: 0 0 14px 0;
+            color: var(--gold-bright);
+            letter-spacing: 2px;
+        }
+        .modal-info {
+            background: rgba(0,0,0,0.35);
+            border: 1px solid var(--border-iron);
+            padding: 12px;
+            margin-bottom: 16px;
+            font-size: 0.92rem;
+            line-height: 1.5;
+        }
+        .modal-label {
+            display: block;
+            font-family: 'Cinzel', serif;
+            font-size: 0.78rem;
+            color: var(--gold);
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+        }
+        .modal-input {
+            width: 100%;
+            padding: 11px 12px;
+            background: #0d0a08;
+            border: 1px solid var(--border-iron);
+            color: var(--parchment);
+            font-family: 'Lora', serif;
+            font-size: 0.95rem;
+            margin-bottom: 16px;
+            border-radius: 2px;
+        }
+        .modal-input:focus {
+            outline: none;
+            border-color: var(--gold);
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+        .btn-cancel {
+            flex: 1;
+            padding: 11px;
+            background: #231d19;
+            border: 1px solid var(--border-iron);
+            color: var(--muted);
+            font-family: 'Cinzel', serif;
+            font-weight: 700;
+            cursor: pointer;
+            border-radius: 2px;
+        }
+        .modal-status {
+            margin-top: 12px;
+            font-size: 0.88rem;
+            color: var(--gold-bright);
+            min-height: 20px;
+        }
+
         @media (max-width: 850px) {
             .main-title { font-size: 2.5rem; }
             .main-nav { padding: 14px 20px; flex-direction: column; gap: 10px; }
@@ -327,10 +406,22 @@
 
 </div>
 
+<!-- MODAL DE COMPRA DIRECTA -->
+<div id="buy-modal" class="modal-backdrop">
+    <div class="modal-box">
+        <h3 id="modal-title">🛒 CONFIRMAR COMPRA</h3>
+        <div id="modal-details" class="modal-info"></div>
+        <label class="modal-label" for="buyer-name-input">TU NOMBRE DE AVATAR EN SECOND LIFE</label>
+        <input id="buyer-name-input" class="modal-input" type="text" placeholder="Ej. plaza Resident">
+        <div class="modal-actions">
+            <button type="button" class="btn-cancel" onclick="cerrarModalCompra()">CANCELAR</button>
+            <button type="button" id="btn-confirm-buy" class="btn-buy" style="flex: 1.5;" onclick="confirmarCompra()">✅ COMPRAR AHORA</button>
+        </div>
+        <div id="modal-status" class="modal-status"></div>
+    </div>
+</div>
+
 <script>
-    // ===========================================================================
-    // 🛠️ ARTÍCULOS OFICIALES (Con soporte multi-idioma ES / EN / PT)
-    // ===========================================================================
     const ARTICULOS_OFICIALES = [
         {
             nombre: {
@@ -350,13 +441,13 @@
     ];
 
     const API_MERCADO = "https://script.google.com/macros/s/AKfycbwj5cVDyJ7KjuUIs_-qoATKgNT2KNopUSnYibs8M9YxXEE9sVybvwIWpmYapUhWarz6lg/exec";
+    const CLAVE_SISTEMA = "TokenSeguro2026";
+
     let mercadoCache = [];
     let filtroActual = "TODOS";
     let currentLang = localStorage.getItem("darkrealms_lang") || "es";
+    let loteSeleccionado = null;
 
-    // ===========================================================================
-    // 🌐 DICCIONARIO DE TRADUCCIÓN DE ESTA PÁGINA (ES / EN / PT)
-    // ===========================================================================
     const I18N = {
         es: {
             nav_reino: "REINO",
@@ -376,7 +467,7 @@
             msg_error: "ERROR AL CONECTAR CON LOS ARCHIVOS DEL BAZAR",
             msg_empty: "NO HAY RELIQUIAS NI SUMINISTROS EN ESTA CATEGORÍA",
             btn_buy_official: "⚔️ ADQUIRIR EN EL REINO",
-            btn_buy_kiosk: "🏛️ COMPRAR EN EL PUESTO",
+            btn_buy_web: "🛒 COMPRAR LOTE",
             consigned_tag: "CONSIGNACIÓN",
             seller_label: "Mercader",
             default_seller: "Guerrero del Reino"
@@ -399,7 +490,7 @@
             msg_error: "ERROR CONNECTING TO THE BAZAAR ARCHIVES",
             msg_empty: "NO RELICS OR SUPPLIES AVAILABLE IN THIS CATEGORY",
             btn_buy_official: "⚔️ ACQUIRE IN REALM",
-            btn_buy_kiosk: "🏛️ BUY AT TRADING POST",
+            btn_buy_web: "🛒 BUY LOT",
             consigned_tag: "CONSIGNED",
             seller_label: "Merchant",
             default_seller: "Realm Warrior"
@@ -422,7 +513,7 @@
             msg_error: "ERRO AO CONECTAR COM OS ARQUIVOS DO BAZAR",
             msg_empty: "NENHUMA RELÍQUIA OU SUPRIMENTO NESTA CATEGORIA",
             btn_buy_official: "⚔️ ADQUIRIR NO REINO",
-            btn_buy_kiosk: "🏛️ COMPRAR NO POSTO",
+            btn_buy_web: "🛒 COMPRAR LOTE",
             consigned_tag: "CONSIGNADO",
             seller_label: "Mercador",
             default_seller: "Guerreiro do Reino"
@@ -473,16 +564,16 @@
         });
     }
 
-   async function cargarMercadoGlobal() {
-    try {
-        const res = await fetch(`${API_MERCADO}?accion=LISTAR_MERCADO&t=${Date.now()}`);
-        const data = await res.json();
-        mercadoCache = Array.isArray(data) ? data : (data.items || data.mercado || []);
-        renderMercado(mercadoCache);
-    } catch (e) {
-        document.getElementById('market-store-grid').innerHTML = `<div class="market-msg" style="color: #e57373;">${t("msg_error")}</div>`;
+    async function cargarMercadoGlobal() {
+        try {
+            const res = await fetch(`${API_MERCADO}?accion=LISTAR_MERCADO&t=${Date.now()}`);
+            const data = await res.json();
+            mercadoCache = Array.isArray(data) ? data : (data.items || data.mercado || []);
+            renderMercado(mercadoCache);
+        } catch (e) {
+            document.getElementById('market-store-grid').innerHTML = `<div class="market-msg" style="color: #e57373;">${t("msg_error")}</div>`;
+        }
     }
-}
 
     function renderMercado(items) {
         const grid = document.getElementById('market-store-grid');
@@ -498,10 +589,12 @@
             return;
         }
 
-        filtrados.forEach(item => {
+        filtrados.forEach((item, idx) => {
             let imgDefault = "https://img.freepik.com/premium-vector/soldier-uniform-cartoon-character-vector_614983-3103.jpg?w=2000";
             if (item.tipo === "RECURSO") imgDefault = "https://img.freepik.com/fotos-premium/alegre-aventura-camuflaje-alegre-animado-joven-soldado-equipo-militar_337384-58330.jpg";
             if (item.tipo === "PECES") imgDefault = "https://www.gifss.com/profesiones/soldados/soldado-02.gif";
+
+            const safeIndex = mercadoCache.indexOf(item);
 
             grid.innerHTML += `
                 <div class="store-card">
@@ -510,10 +603,66 @@
                     <div class="item-name">${item.nombre}</div>
                     <div class="seller-tag">${t("seller_label")}: ${item.vendedor_nombre || t("default_seller")}</div>
                     <div class="item-price">${item.precio} L$</div>
-                    <a href="http://maps.secondlife.com/secondlife/Peaches/138/183/2920" target="_blank" class="btn-buy">${t("btn_buy_kiosk")}</a>
+                    <button type="button" class="btn-buy" onclick="abrirModalCompra(${safeIndex})">${t("btn_buy_web")}</button>
                 </div>
             `;
         });
+    }
+
+    function abrirModalCompra(index) {
+        const item = mercadoCache[index];
+        if (!item) return;
+        loteSeleccionado = item;
+
+        document.getElementById("modal-details").innerHTML = `
+            <strong>Lote:</strong> ${item.nombre}<br>
+            <strong>Vendedor:</strong> ${item.vendedor_nombre || "Guerrero"}<br>
+            <strong>Total:</strong> ${item.precio} L$<br>
+            <strong>ID:</strong> ${item.id_transaccion}
+        `;
+        document.getElementById("buyer-name-input").value = "";
+        document.getElementById("modal-status").textContent = "";
+        document.getElementById("btn-confirm-buy").disabled = false;
+        document.getElementById("buy-modal").classList.add("open");
+    }
+
+    function cerrarModalCompra() {
+        loteSeleccionado = null;
+        document.getElementById("buy-modal").classList.remove("open");
+    }
+
+    async function confirmarCompra() {
+        if (!loteSeleccionado) return;
+        const comprador = document.getElementById("buyer-name-input").value.trim();
+        const statusEl = document.getElementById("modal-status");
+        const btnEl = document.getElementById("btn-confirm-buy");
+
+        if (!comprador) {
+            statusEl.textContent = "⚠️ Escribe tu nombre de avatar en Second Life.";
+            return;
+        }
+
+        btnEl.disabled = true;
+        statusEl.textContent = "⏳ Procesando compra en el bazar...";
+
+        try {
+            const url = `${API_MERCADO}?auth=${encodeURIComponent(CLAVE_SISTEMA)}&accion=COMPRAR_MERCADO&id_transaccion=${encodeURIComponent(loteSeleccionado.id_transaccion)}&comprador=${encodeURIComponent(comprador)}&t=${Date.now()}`;
+            const res = await fetch(url);
+            const txt = (await res.text()).trim();
+
+            if (txt.startsWith("OK_COMPRADO")) {
+                statusEl.textContent = `✅ ¡Lote comprado! ID: ${loteSeleccionado.id_transaccion}. Vendedor: ${loteSeleccionado.vendedor_nombre || "Guerrero"}.`;
+                mercadoCache = mercadoCache.filter(x => x.id_transaccion !== loteSeleccionado.id_transaccion);
+                renderMercado(mercadoCache);
+                setTimeout(cerrarModalCompra, 1800);
+            } else {
+                statusEl.textContent = `⚠️ El lote ya no está disponible (${txt}).`;
+                cargarMercadoGlobal();
+            }
+        } catch (err) {
+            statusEl.textContent = "❌ Error de conexión al confirmar la compra.";
+            btnEl.disabled = false;
+        }
     }
 
     function filterMarket(tipo) {
@@ -524,7 +673,6 @@
         renderMercado(mercadoCache);
     }
 
-    // Inicializar con el idioma seleccionado
     setLanguage(currentLang);
     cargarMercadoGlobal();
     setInterval(cargarMercadoGlobal, 30000);
