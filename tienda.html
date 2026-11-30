@@ -146,11 +146,29 @@
             font-size: 1.35rem;
         }
 
+        .group-title {
+            color: var(--gold-bright);
+            border-bottom: 1px solid var(--border-iron);
+            padding-bottom: 8px;
+            margin: 38px 0 12px 0;
+            letter-spacing: 2px;
+            font-size: 1.18rem;
+        }
+
+        .zone-title {
+            color: var(--gold);
+            border-left: 4px solid var(--gold);
+            padding-left: 14px;
+            margin: 24px 0 16px 0;
+            letter-spacing: 1.8px;
+            font-size: 1.02rem;
+        }
+
         .store-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
             gap: 24px;
-            margin-bottom: 50px;
+            margin-bottom: 24px;
         }
 
         /* TARJETA MEDIEVAL DE ARTÍCULO */
@@ -245,10 +263,10 @@
             background: rgba(18, 15, 13, 0.95);
             border: 1px solid var(--border-iron);
             color: var(--muted);
-            padding: 10px 18px;
+            padding: 9px 14px;
             font-weight: 700;
-            font-size: 0.78rem;
-            letter-spacing: 1.5px;
+            font-size: 0.74rem;
+            letter-spacing: 1.2px;
             cursor: pointer;
             border-radius: 2px;
             transition: 0.2s;
@@ -267,7 +285,7 @@
             grid-column: 1 / -1;
             text-align: center;
             color: var(--muted);
-            padding: 40px;
+            padding: 28px;
             background: var(--stone-card);
             border: 1px solid var(--border-iron);
             font-family: 'Cinzel', serif;
@@ -389,18 +407,24 @@
     <h2 class="section-title" data-i18n="sec_official">👑 CÁMARA REAL DE SUMINISTROS (OFICIAL)</h2>
     <div id="official-store-grid" class="store-grid"></div>
 
-    <!-- SECCIÓN 2: MERCADO GLOBAL DE JUGADORES -->
-    <h2 class="section-title" style="margin-top: 50px;" data-i18n="sec_market">⚖️ BAZAR DE MERCADERES Y GUERREROS</h2>
+    <!-- SECCIÓN 2: MERCADO GLOBAL ORGANIZADO POR CLASES -->
+    <h2 class="section-title" style="margin-top: 50px;" data-i18n="sec_market">⚖️ BAZAR POR CLASES DE MATERIALES Y PECES</h2>
     
     <div class="filter-container">
-        <button id="btn-filter-TODOS" class="filter-btn active" onclick="filterMarket('TODOS')" data-i18n="flt_all">🏰 TODOS</button>
-        <button id="btn-filter-RECURSO" class="filter-btn" onclick="filterMarket('RECURSO')" data-i18n="flt_res">⛏️ RECURSOS</button>
-        <button id="btn-filter-PECES" class="filter-btn" onclick="filterMarket('PECES')" data-i18n="flt_fish">🐟 PECES</button>
-        <button id="btn-filter-ARMAS" class="filter-btn" onclick="filterMarket('ARMAS')" data-i18n="flt_weapons">⚔️ ARMAS</button>
-        <button id="btn-filter-ROPA" class="filter-btn" onclick="filterMarket('ROPA')" data-i18n="flt_armor">🛡️ ARMADURA</button>
+        <button id="btn-filter-TODOS" class="filter-btn active" onclick="filterMarket('TODOS')">🏰 TODO</button>
+        <button id="btn-filter-HIERRO" class="filter-btn" onclick="filterMarket('HIERRO')">⛏️ HIERRO</button>
+        <button id="btn-filter-MADERA" class="filter-btn" onclick="filterMarket('MADERA')">🪵 MADERA</button>
+        <button id="btn-filter-CARBON" class="filter-btn" onclick="filterMarket('CARBON')">🪨 CARBÓN</button>
+        <button id="btn-filter-ACERO" class="filter-btn" onclick="filterMarket('ACERO')">⚔️ ACERO</button>
+        <button id="btn-filter-PEZ_COMUN" class="filter-btn" onclick="filterMarket('PEZ_COMUN')">🐟 PEZ COMÚN</button>
+        <button id="btn-filter-PEZ_NUTRITIVO" class="filter-btn" onclick="filterMarket('PEZ_NUTRITIVO')">🍣 P. NUTRITIVO</button>
+        <button id="btn-filter-PEZ_LOBO" class="filter-btn" onclick="filterMarket('PEZ_LOBO')">🐺 PEZ LOBO</button>
+        <button id="btn-filter-PEZ_GLOBO" class="filter-btn" onclick="filterMarket('PEZ_GLOBO')">🐡 PEZ GLOBO</button>
+        <button id="btn-filter-PEZ_ORO" class="filter-btn" onclick="filterMarket('PEZ_ORO')">🪙 PEZ DE ORO</button>
+        <button id="btn-filter-ELIXIR" class="filter-btn" onclick="filterMarket('ELIXIR')">🧪 ELIXIR XP x2</button>
     </div>
 
-    <div id="market-store-grid" class="store-grid">
+    <div id="market-store-sections">
         <div class="market-msg" data-i18n="msg_loading">CONSULTANDO LOS LIBROS DEL BAZAR...</div>
     </div>
 
@@ -440,6 +464,48 @@
         }
     ];
 
+    // 🖼️ Cambia aquí la URL de imagen de cada zona/clase cuando quieras
+    const IMAGENES_POR_ZONA = {
+        HIERRO:        "https://img.freepik.com/fotos-premium/alegre-aventura-camuflaje-alegre-animado-joven-soldado-equipo-militar_337384-58330.jpg",
+        MADERA:        "https://img.freepik.com/fotos-premium/alegre-aventura-camuflaje-alegre-animado-joven-soldado-equipo-militar_337384-58330.jpg",
+        CARBON:        "https://img.freepik.com/fotos-premium/alegre-aventura-camuflaje-alegre-animado-joven-soldado-equipo-militar_337384-58330.jpg",
+        ACERO:         "https://img.freepik.com/fotos-premium/alegre-aventura-camuflaje-alegre-animado-joven-soldado-equipo-militar_337384-58330.jpg",
+        PEZ_COMUN:     "https://www.gifss.com/profesiones/soldados/soldado-02.gif",
+        PEZ_NUTRITIVO: "https://www.gifss.com/profesiones/soldados/soldado-02.gif",
+        PEZ_LOBO:      "https://www.gifss.com/profesiones/soldados/soldado-02.gif",
+        PEZ_GLOBO:     "https://www.gifss.com/profesiones/soldados/soldado-02.gif",
+        PEZ_ORO:       "https://www.gifss.com/profesiones/soldados/soldado-02.gif",
+        ELIXIR:        "https://img.freepik.com/premium-vector/soldier-uniform-cartoon-character-vector_614983-3103.jpg?w=2000"
+    };
+
+    const BLOQUES_MERCADO = [
+        {
+            grupo: "⛏️ SECCIÓN DE MATERIALES",
+            zonas: [
+                { key: "HIERRO", titulo: "🔩 ZONA DE HIERRO", img: IMAGENES_POR_ZONA.HIERRO },
+                { key: "MADERA", titulo: "🪵 ZONA DE MADERA", img: IMAGENES_POR_ZONA.MADERA },
+                { key: "CARBON", titulo: "🪨 ZONA DE CARBÓN", img: IMAGENES_POR_ZONA.CARBON },
+                { key: "ACERO",  titulo: "⚔️ ZONA DE ACERO",  img: IMAGENES_POR_ZONA.ACERO }
+            ]
+        },
+        {
+            grupo: "🐟 SECCIÓN DE PECES POR CLASE",
+            zonas: [
+                { key: "PEZ_COMUN",     titulo: "🐟 ZONA DE PEZ COMÚN",     img: IMAGENES_POR_ZONA.PEZ_COMUN },
+                { key: "PEZ_NUTRITIVO", titulo: "🍣 ZONA DE PEZ NUTRITIVO", img: IMAGENES_POR_ZONA.PEZ_NUTRITIVO },
+                { key: "PEZ_LOBO",      titulo: "🐺 ZONA DE PEZ LOBO",      img: IMAGENES_POR_ZONA.PEZ_LOBO },
+                { key: "PEZ_GLOBO",     titulo: "🐡 ZONA DE PEZ GLOBO",     img: IMAGENES_POR_ZONA.PEZ_GLOBO },
+                { key: "PEZ_ORO",       titulo: "🪙 ZONA DE PEZ DE ORO",    img: IMAGENES_POR_ZONA.PEZ_ORO }
+            ]
+        },
+        {
+            grupo: "🧪 SECCIÓN DE ALQUIMIA DE BRUJA",
+            zonas: [
+                { key: "ELIXIR", titulo: "🧪 ZONA DE ELIXIR XP x2", img: IMAGENES_POR_ZONA.ELIXIR }
+            ]
+        }
+    ];
+
     const API_MERCADO = "https://script.google.com/macros/s/AKfycbwj5cVDyJ7KjuUIs_-qoATKgNT2KNopUSnYibs8M9YxXEE9sVybvwIWpmYapUhWarz6lg/exec";
     const CLAVE_SISTEMA = "TokenSeguro2026";
 
@@ -457,15 +523,10 @@
             hero_title: "MERCADO REAL & RELIQUIAS",
             hero_subtitle: "SUMINISTROS DE LA CORONA Y CONSIGNACIÓN DE GUERREROS",
             sec_official: "👑 CÁMARA REAL DE SUMINISTROS (OFICIAL)",
-            sec_market: "⚖️ BAZAR DE MERCADERES Y GUERREROS",
-            flt_all: "🏰 TODOS",
-            flt_res: "⛏️ RECURSOS",
-            flt_fish: "🐟 PECES",
-            flt_weapons: "⚔️ ARMAS",
-            flt_armor: "🛡️ ARMADURA",
+            sec_market: "⚖️ BAZAR POR CLASES DE MATERIALES Y PECES",
             msg_loading: "CONSULTANDO LOS LIBROS DEL BAZAR...",
             msg_error: "ERROR AL CONECTAR CON LOS ARCHIVOS DEL BAZAR",
-            msg_empty: "NO HAY RELIQUIAS NI SUMINISTROS EN ESTA CATEGORÍA",
+            msg_empty_zone: "NO HAY LOTES ACTIVOS EN ESTA CLASE",
             btn_buy_official: "⚔️ ADQUIRIR EN EL REINO",
             btn_buy_web: "🛒 COMPRAR LOTE",
             consigned_tag: "CONSIGNACIÓN",
@@ -480,15 +541,10 @@
             hero_title: "ROYAL MARKET & RELICS",
             hero_subtitle: "CROWN SUPPLIES & WARRIOR CONSIGNMENT",
             sec_official: "👑 ROYAL SUPPLY VAULT (OFFICIAL)",
-            sec_market: "⚖️ MERCHANTS & WARRIORS BAZAAR",
-            flt_all: "🏰 ALL",
-            flt_res: "⛏️ RESOURCES",
-            flt_fish: "🐟 FISH",
-            flt_weapons: "⚔️ WEAPONS",
-            flt_armor: "🛡️ ARMOR",
+            sec_market: "⚖️ BAZAAR BY MATERIAL & FISH CLASSES",
             msg_loading: "CONSULTING THE BAZAAR LEDGERS...",
             msg_error: "ERROR CONNECTING TO THE BAZAAR ARCHIVES",
-            msg_empty: "NO RELICS OR SUPPLIES AVAILABLE IN THIS CATEGORY",
+            msg_empty_zone: "NO ACTIVE LOTS IN THIS CLASS",
             btn_buy_official: "⚔️ ACQUIRE IN REALM",
             btn_buy_web: "🛒 BUY LOT",
             consigned_tag: "CONSIGNED",
@@ -503,15 +559,10 @@
             hero_title: "MERCADO REAL & RELÍQUIAS",
             hero_subtitle: "SUPRIMENTOS DA COROA E CONSIGNAÇÃO DE GUERREIROS",
             sec_official: "👑 CÂMARA REAL DE SUPRIMENTOS (OFICIAL)",
-            sec_market: "⚖️ BAZAR DE MERCADORES E GUERREIROS",
-            flt_all: "🏰 TODOS",
-            flt_res: "⛏️ RECURSOS",
-            flt_fish: "🐟 PEIXES",
-            flt_weapons: "⚔️ ARMAS",
-            flt_armor: "🛡️ ARMADURA",
+            sec_market: "⚖️ BAZAR POR CLASSES DE MATERIAIS E PEIXES",
             msg_loading: "CONSULTANDO OS LIVROS DO BAZAR...",
             msg_error: "ERRO AO CONECTAR COM OS ARQUIVOS DO BAZAR",
-            msg_empty: "NENHUMA RELÍQUIA OU SUPRIMENTO NESTA CATEGORIA",
+            msg_empty_zone: "NENHUM LOTE ATIVO NESTA CLASSE",
             btn_buy_official: "⚔️ ADQUIRIR NO REINO",
             btn_buy_web: "🛒 COMPRAR LOTE",
             consigned_tag: "CONSIGNADO",
@@ -522,6 +573,23 @@
 
     function t(key) {
         return (I18N[currentLang] && I18N[currentLang][key]) || I18N.es[key] || key;
+    }
+
+    function detectarZonaItem(item) {
+        const nom = String(item.nombre || "").toUpperCase();
+        const tipo = String(item.tipo_original || item.tipo || "").toUpperCase();
+
+        if (tipo === "ELIXIR" || nom.indexOf("ELIXIR") !== -1) return "ELIXIR";
+        if (nom.indexOf("NUTRITIVO") !== -1) return "PEZ_NUTRITIVO";
+        if (nom.indexOf("LOBO") !== -1) return "PEZ_LOBO";
+        if (nom.indexOf("GLOBO") !== -1) return "PEZ_GLOBO";
+        if (nom.indexOf("ORO") !== -1) return "PEZ_ORO";
+        if (nom.indexOf("COMÚN") !== -1 || nom.indexOf("COMUN") !== -1 || tipo === "PECES") return "PEZ_COMUN";
+        if (nom.indexOf("HIERRO") !== -1) return "HIERRO";
+        if (nom.indexOf("MADERA") !== -1) return "MADERA";
+        if (nom.indexOf("CARBÓN") !== -1 || nom.indexOf("CARBON") !== -1) return "CARBON";
+        if (nom.indexOf("ACERO") !== -1) return "ACERO";
+        return "HIERRO";
     }
 
     function setLanguage(lang) {
@@ -541,7 +609,7 @@
         });
 
         renderTiendaOficial();
-        renderMercado(mercadoCache);
+        renderMercadoPorZonas(mercadoCache);
     }
 
     function renderTiendaOficial() {
@@ -569,43 +637,55 @@
             const res = await fetch(`${API_MERCADO}?accion=LISTAR_MERCADO&t=${Date.now()}`);
             const data = await res.json();
             mercadoCache = Array.isArray(data) ? data : (data.items || data.mercado || []);
-            renderMercado(mercadoCache);
+            renderMercadoPorZonas(mercadoCache);
         } catch (e) {
-            document.getElementById('market-store-grid').innerHTML = `<div class="market-msg" style="color: #e57373;">${t("msg_error")}</div>`;
+            document.getElementById('market-store-sections').innerHTML = `<div class="market-msg" style="color: #e57373;">${t("msg_error")}</div>`;
         }
     }
 
-    function renderMercado(items) {
-        const grid = document.getElementById('market-store-grid');
-        grid.innerHTML = '';
+    function renderMercadoPorZonas(items) {
+        const cont = document.getElementById('market-store-sections');
+        cont.innerHTML = '';
 
-        let filtrados = items;
-        if (filtroActual !== 'TODOS') {
-            filtrados = items.filter(i => String(i.tipo || "").toUpperCase() === filtroActual);
-        }
+        BLOQUES_MERCADO.forEach(bloque => {
+            const zonasFiltradas = (filtroActual === 'TODOS')
+                ? bloque.zonas
+                : bloque.zonas.filter(z => z.key === filtroActual);
 
-        if (filtrados.length === 0) {
-            grid.innerHTML = `<div class="market-msg">${t("msg_empty")}</div>`;
-            return;
-        }
+            if (zonasFiltradas.length === 0) return;
 
-        filtrados.forEach((item, idx) => {
-            let imgDefault = "https://img.freepik.com/premium-vector/soldier-uniform-cartoon-character-vector_614983-3103.jpg?w=2000";
-            if (item.tipo === "RECURSO") imgDefault = "https://img.freepik.com/fotos-premium/alegre-aventura-camuflaje-alegre-animado-joven-soldado-equipo-militar_337384-58330.jpg";
-            if (item.tipo === "PECES") imgDefault = "https://www.gifss.com/profesiones/soldados/soldado-02.gif";
+            let htmlBloque = `<h3 class="group-title">${bloque.grupo}</h3>`;
 
-            const safeIndex = mercadoCache.indexOf(item);
+            zonasFiltradas.forEach(zona => {
+                const itemsZona = items.filter(it => detectarZonaItem(it) === zona.key);
 
-            grid.innerHTML += `
-                <div class="store-card">
-                    <span class="item-category">📜 ${t("consigned_tag")} [${item.tipo}]</span>
-                    <img src="${item.imagen || imgDefault}" class="store-img" alt="${item.nombre}">
-                    <div class="item-name">${item.nombre}</div>
-                    <div class="seller-tag">${t("seller_label")}: ${item.vendedor_nombre || t("default_seller")}</div>
-                    <div class="item-price">${item.precio} L$</div>
-                    <button type="button" class="btn-buy" onclick="abrirModalCompra(${safeIndex})">${t("btn_buy_web")}</button>
-                </div>
-            `;
+                let cardsHtml = '';
+                if (itemsZona.length === 0) {
+                    cardsHtml = `<div class="market-msg">${t("msg_empty_zone")}</div>`;
+                } else {
+                    itemsZona.forEach(item => {
+                        const safeIndex = mercadoCache.indexOf(item);
+                        const imgZona = IMAGENES_POR_ZONA[zona.key] || zona.img;
+                        cardsHtml += `
+                            <div class="store-card">
+                                <span class="item-category">📜 ${t("consigned_tag")} [${zona.titulo.replace(/^[^\s]+\s+/, "")}]</span>
+                                <img src="${item.imagen || imgZona}" class="store-img" alt="${item.nombre}">
+                                <div class="item-name">${item.nombre}</div>
+                                <div class="seller-tag">${t("seller_label")}: ${item.vendedor_nombre || t("default_seller")}</div>
+                                <div class="item-price">${item.precio} L$</div>
+                                <button type="button" class="btn-buy" onclick="abrirModalCompra(${safeIndex})">${t("btn_buy_web")}</button>
+                            </div>
+                        `;
+                    });
+                }
+
+                htmlBloque += `
+                    <h4 class="zone-title">${zona.titulo}</h4>
+                    <div class="store-grid">${cardsHtml}</div>
+                `;
+            });
+
+            cont.innerHTML += htmlBloque;
         });
     }
 
@@ -653,7 +733,7 @@
             if (txt.startsWith("OK_COMPRADO")) {
                 statusEl.textContent = `✅ ¡Lote comprado! ID: ${loteSeleccionado.id_transaccion}. Vendedor: ${loteSeleccionado.vendedor_nombre || "Guerrero"}.`;
                 mercadoCache = mercadoCache.filter(x => x.id_transaccion !== loteSeleccionado.id_transaccion);
-                renderMercado(mercadoCache);
+                renderMercadoPorZonas(mercadoCache);
                 setTimeout(cerrarModalCompra, 1800);
             } else {
                 statusEl.textContent = `⚠️ El lote ya no está disponible (${txt}).`;
@@ -670,7 +750,7 @@
         document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
         const activeBtn = document.getElementById(`btn-filter-${tipo}`);
         if (activeBtn) activeBtn.classList.add('active');
-        renderMercado(mercadoCache);
+        renderMercadoPorZonas(mercadoCache);
     }
 
     setLanguage(currentLang);
