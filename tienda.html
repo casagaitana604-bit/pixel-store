@@ -473,16 +473,16 @@
         });
     }
 
-    async function cargarMercadoGlobal() {
-        try {
-            const res = await fetch(API_MERCADO);
-            const data = await res.json();
-            mercadoCache = Array.isArray(data) ? data : (data.items || []);
-            renderMercado(mercadoCache);
-        } catch (e) {
-            document.getElementById('market-store-grid').innerHTML = `<div class="market-msg" style="color: #e57373;">${t("msg_error")}</div>`;
-        }
+   async function cargarMercadoGlobal() {
+    try {
+        const res = await fetch(`${API_MERCADO}?accion=LISTAR_MERCADO&t=${Date.now()}`);
+        const data = await res.json();
+        mercadoCache = Array.isArray(data) ? data : (data.items || data.mercado || []);
+        renderMercado(mercadoCache);
+    } catch (e) {
+        document.getElementById('market-store-grid').innerHTML = `<div class="market-msg" style="color: #e57373;">${t("msg_error")}</div>`;
     }
+}
 
     function renderMercado(items) {
         const grid = document.getElementById('market-store-grid');
