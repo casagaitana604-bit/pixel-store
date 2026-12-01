@@ -42,7 +42,7 @@
             margin: 0; 
         }
 
-        h1, h2, h3, .nav-logo, .nav-links a, .lang-btn, .filter-btn, .btn-buy, .item-category, .item-name {
+        h1, h2, h3, h4, .nav-logo, .nav-links a, .lang-btn, .filter-btn, .btn-buy, .item-category, .item-name {
             font-family: 'Cinzel', serif;
             text-transform: uppercase;
         }
@@ -430,16 +430,18 @@
 
 </div>
 
-<!-- MODAL DE COMPRA DIRECTA -->
+<!-- MODAL DE COMPRA DIRECTA CON AVISO DE RETIRO EN 5 MINUTOS -->
 <div id="buy-modal" class="modal-backdrop">
     <div class="modal-box">
         <h3 id="modal-title">🛒 CONFIRMAR COMPRA</h3>
         <div id="modal-details" class="modal-info"></div>
-        <label class="modal-label" for="buyer-name-input">TU NOMBRE DE AVATAR EN SECOND LIFE</label>
-        <input id="buyer-name-input" class="modal-input" type="text" placeholder="Ej. plaza Resident">
-        <div class="modal-actions">
-            <button type="button" class="btn-cancel" onclick="cerrarModalCompra()">CANCELAR</button>
-            <button type="button" id="btn-confirm-buy" class="btn-buy" style="flex: 1.5;" onclick="confirmarCompra()">✅ COMPRAR AHORA</button>
+        <div id="modal-form-area">
+            <label class="modal-label" for="buyer-name-input">TU NOMBRE DE AVATAR EN SECOND LIFE</label>
+            <input id="buyer-name-input" class="modal-input" type="text" placeholder="Ej. plaza Resident">
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="cerrarModalCompra()">CANCELAR</button>
+                <button type="button" id="btn-confirm-buy" class="btn-buy" style="flex: 1.5;" onclick="confirmarCompra()">✅ RESERVAR Y COMPRAR</button>
+            </div>
         </div>
         <div id="modal-status" class="modal-status"></div>
     </div>
@@ -464,7 +466,6 @@
         }
     ];
 
-    // 🖼️ Cambia aquí la URL de imagen de cada zona/clase cuando quieras
     const IMAGENES_POR_ZONA = {
         HIERRO:        "https://img.freepik.com/fotos-premium/alegre-aventura-camuflaje-alegre-animado-joven-soldado-equipo-militar_337384-58330.jpg",
         MADERA:        "https://img.freepik.com/fotos-premium/alegre-aventura-camuflaje-alegre-animado-joven-soldado-equipo-militar_337384-58330.jpg",
@@ -508,11 +509,14 @@
 
     const API_MERCADO = "https://script.google.com/macros/s/AKfycbwj5cVDyJ7KjuUIs_-qoATKgNT2KNopUSnYibs8M9YxXEE9sVybvwIWpmYapUhWarz6lg/exec";
     const CLAVE_SISTEMA = "TokenSeguro2026";
+    // 📍 Ajusta esta SLURL al punto exacto donde esté colocado el prim MARKETPLACE DELIVERY
+    const SLURL_DELIVERY = "http://maps.secondlife.com/secondlife/Peaches/138/183/2920";
 
     let mercadoCache = [];
     let filtroActual = "TODOS";
     let currentLang = localStorage.getItem("darkrealms_lang") || "es";
     let loteSeleccionado = null;
+    let timerReservaInterval = null;
 
     const I18N = {
         es: {
@@ -694,6 +698,13 @@
         if (!item) return;
         loteSeleccionado = item;
 
+        if (timerReservaInterval) {
+            clearInterval(timerReservaInterval);
+            timerReservaInterval = null;
+        }
+
+        document.getElementById("modal-title").textContent = "🛒 CONFIRMAR COMPRA";
+        document.getElementById("modal-form-area").style.display = "block";
         document.getElementById("modal-details").innerHTML = `
             <strong>Lote:</strong> ${item.nombre}<br>
             <strong>Vendedor:</strong> ${item.vendedor_nombre || "Guerrero"}<br>
@@ -701,14 +712,40 @@
             <strong>ID:</strong> ${item.id_transaccion}
         `;
         document.getElementById("buyer-name-input").value = "";
-        document.getElementById("modal-status").textContent = "";
+        document.getElementById("modal-status").innerHTML = "";
         document.getElementById("btn-confirm-buy").disabled = false;
         document.getElementById("buy-modal").classList.add("open");
     }
 
     function cerrarModalCompra() {
+        if (timerReservaInterval) {
+            clearInterval(timerReservaInterval);
+            timerReservaInterval = null;
+        }
         loteSeleccionado = null;
         document.getElementById("buy-modal").classList.remove("open");
+    }
+
+    function iniciarCuentaRegresiva5Min(limiteMs) {
+        const clockEl = document.getElementById("reserva-countdown");
+        if (!clockEl) return;
+
+        const actualizar = () => {
+            const restanteSeg = Math.max(0, Math.floor((limiteMs - Date.now()) / 1000));
+            const min = String(Math.floor(restanteSeg / 60)).padStart(2, "0");
+            const seg = String(restanteSeg % 60).padStart(2, "0");
+            clockEl.textContent = `${min}:${seg}`;
+
+            if (restanteSeg <= 0) {
+                clearInterval(timerReservaInterval);
+                timerReservaInterval = null;
+                clockEl.textContent = "00:00 (EXPIRADO)";
+                cargarMercadoGlobal();
+            }
+        };
+
+        actualizar();
+        timerReservaInterval = setInterval(actualizar, 1000);
     }
 
     async function confirmarCompra() {
@@ -723,7 +760,7 @@
         }
 
         btnEl.disabled = true;
-        statusEl.textContent = "⏳ Procesando compra en el bazar...";
+        statusEl.textContent = "⏳ Reservando lote en el bazar...";
 
         try {
             const url = `${API_MERCADO}?auth=${encodeURIComponent(CLAVE_SISTEMA)}&accion=COMPRAR_MERCADO&id_transaccion=${encodeURIComponent(loteSeleccionado.id_transaccion)}&comprador=${encodeURIComponent(comprador)}&t=${Date.now()}`;
@@ -731,12 +768,28 @@
             const txt = (await res.text()).trim();
 
             if (txt.startsWith("OK_COMPRADO")) {
-                statusEl.textContent = `✅ ¡Lote comprado! ID: ${loteSeleccionado.id_transaccion}. Vendedor: ${loteSeleccionado.vendedor_nombre || "Guerrero"}.`;
+                const partes = txt.split("|");
+                const limiteMs = partes[2] ? Number(partes[2]) : (Date.now() + 5 * 60 * 1000);
+
+                document.getElementById("modal-title").textContent = "⏳ ¡COMPRA RESERVADA POR 5 MINUTOS!";
+                document.getElementById("modal-form-area").style.display = "none";
+
+                statusEl.innerHTML = `
+                    <div style="background: rgba(143, 22, 34, 0.28); border: 1px solid var(--gold); padding: 14px; border-radius: 3px; color: var(--parchment); line-height: 1.55;">
+                        <strong>⚠️ ¡DIRÍGETE AHORA AL MARKETPLACE DELIVERY!</strong><br>
+                        Tienes <strong id="reserva-countdown" style="color: var(--gold-bright); font-size: 1.15rem;">05:00</strong> minutos para ir al puesto <strong>MARKETPLACE DELIVERY</strong> en Second Life, pagar <strong>${loteSeleccionado.precio} L$</strong> y retirar tu compra.<br><br>
+                        <em>Si no la retiras en 5 minutos, la reserva se cancelará automáticamente y el lote volverá a estar a la venta.</em>
+                        <a href="${SLURL_DELIVERY}" target="_blank" class="btn-buy" style="margin-top: 12px; text-align: center;">🚀 TELETRANSPORTAR AL MARKETPLACE DELIVERY</a>
+                        <button type="button" class="btn-cancel" style="width: 100%; margin-top: 8px;" onclick="cerrarModalCompra()">ENTENDIDO / CERRAR</button>
+                    </div>
+                `;
+
                 mercadoCache = mercadoCache.filter(x => x.id_transaccion !== loteSeleccionado.id_transaccion);
                 renderMercadoPorZonas(mercadoCache);
-                setTimeout(cerrarModalCompra, 1800);
+                iniciarCuentaRegresiva5Min(limiteMs);
             } else {
                 statusEl.textContent = `⚠️ El lote ya no está disponible (${txt}).`;
+                btnEl.disabled = false;
                 cargarMercadoGlobal();
             }
         } catch (err) {
